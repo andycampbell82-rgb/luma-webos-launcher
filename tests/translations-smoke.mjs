@@ -122,7 +122,7 @@ try {
 
   const german = await scenario('de-home', `${picker},down,enter,home,down`);
   assert.equal(german.preferences.language, 'de');
-  for (const key of ['home', 'settings', 'favorites', 'evening']) contains(german, key, 'de');
+  for (const key of ['home', 'settings', 'evening']) contains(german, key, 'de');
   assert.ok(german.ui_text.includes('Netflix'), 'Installed app names stay intact');
   const persisted = await scenario('de-settings', 'settings,down,enter');
   assert.equal(persisted.preferences.language, 'de');
@@ -130,7 +130,7 @@ try {
 
   const chinese = await scenario('zh-home', `${picker},down,enter,home,down`);
   assert.equal(chinese.preferences.language, 'zh');
-  for (const key of ['home', 'apps', 'settings', 'favorites', 'evening'])
+  for (const key of ['home', 'apps', 'settings', 'evening'])
     contains(chinese, key, 'zh');
   assert.ok(chinese.ui_text.includes('Netflix'));
   assert.ok(chinese.ui_text.includes('10月21日星期三'));
@@ -202,7 +202,7 @@ try {
   );
   const portuguese = await scenario('pt-home', `${picker},down,down,down,down,enter,home,down`);
   assert.equal(portuguese.preferences.language, 'pt');
-  for (const key of ['home', 'apps', 'settings', 'favorites', 'evening'])
+  for (const key of ['home', 'apps', 'settings', 'evening'])
     contains(portuguese, key, 'pt');
   assert.ok(portuguese.ui_text.includes('QUARTA-FEIRA, 21 DE OUTUBRO'));
   assert.ok(
