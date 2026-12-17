@@ -357,6 +357,14 @@ pub(super) fn page_head(
         let requested =
             2. * S32 + 80. + groups * (48. + 32.) + state.inventory.inputs.len() as f32 * 116.;
         requested.clamp(PREVIEW_MIN, MAX_HEIGHT)
+    } else if let Some(crate::state::Subpage::Input(id)) = &state.subpage {
+        // Display choices, Rename, an optional Reset name row, and Icon.
+        let reset = if state.preferences.input_names.contains_key(id) {
+            84.
+        } else {
+            0.
+        };
+        (PREVIEW_MIN + 40. + reset).min(MAX_HEIGHT)
     } else if matches!(
         state.subpage,
         Some(

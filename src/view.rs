@@ -1618,7 +1618,9 @@ pub(crate) fn section_title(out: &mut Scene, assets: &Assets, label: &str, y: f3
 /// clip has no name; on focus a capsule with ‹ › appears.
 fn video_caption(out: &mut Scene, state: &State, assets: &Assets, y: f32, max_w: f32) {
     let rect_h = 48.;
-    if state.preferences.background != "video" {
+    // Hidden on Home: the clip name and its arrows only show in ambient mode,
+    // where Left and Right still switch clips. Settings still chooses the video.
+    if state.preferences.background != "video" || !state.ambient_on() {
         return;
     }
     let video = crate::video_catalog::all().get(state.preferences.video_index);
@@ -2085,10 +2087,11 @@ fn home(out: &mut Scene, state: &State, assets: &Assets, now: OffsetDateTime) {
         0.,
         |r| 2. + ((lowest - r.y) / 70.).floor().min(3.),
     );
-    // Favorites title rests at 548 and only moves down for a taller headline.
+    // The favorites row rests at FAVORITES_TOP and only moves down for a taller headline.
     let home_content_offset = (caption_y + 48. + 36. + s - FAVORITES_TOP)
         .max(widgets_view::bottom() + 40. - FAVORITES_TOP)
-        .max(0.);
+        .max(0.)
+        + HOME_APPS_DROP;
     if state.widget_edit.is_none() {
         let start = out.draw.len();
         widgets_view::home(out, state, assets);
@@ -2108,14 +2111,8 @@ fn home(out: &mut Scene, state: &State, assets: &Assets, now: OffsetDateTime) {
                 .map_or(1., |i| 1. + (count - 1. - i as f32))
         });
     }
+    // No "Favorite apps" title on Home; the row speaks for itself.
     let fav_label_start = out.draw.len();
-    section_title(
-        out,
-        assets,
-        language.t("favoriteApps"),
-        FAVORITES_TOP + home_content_offset - s,
-    );
-    out.enter(fav_label_start, state, 0.3, 22.);
     if state.moving.is_some() {
         out.text(
             language.t("moveApps"),
@@ -2216,7 +2213,7 @@ fn home(out: &mut Scene, state: &State, assets: &Assets, now: OffsetDateTime) {
             visible_rank += 1;
         }
     }
-    // Favorites: the title, then the tiles left to right.
+    // Favorites: the tiles left to right.
     ambient_move(&mut out.draw[fav_label_start..], state, 0., 900., |r| {
         4. + 3. * (r.x / 1920.).clamp(0., 1.)
     });
@@ -2230,6 +2227,8 @@ fn home(out: &mut Scene, state: &State, assets: &Assets, now: OffsetDateTime) {
 
 /// Favorites section title top and its row (title 38 + 20 gap).
 pub(crate) const FAVORITES_TOP: f32 = 548.;
+/// Extra space above the Home app row, so it sits nearer the bottom of the screen.
+const HOME_APPS_DROP: f32 = 80.;
 pub(crate) const FAVORITES_ROW: f32 = FAVORITES_TOP + SECTION_TITLE_H + SECTION_TITLE_GAP;
 
 /// A tab of a second row of tabs (Apps filters, Library): only the focused tab

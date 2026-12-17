@@ -3108,7 +3108,7 @@ fn large_weather_heading_wraps_at_most_twice_and_pushes_favorites_below_subtitle
         "Rude headline must fit two lines: {heading_lines:?}"
     );
     assert!(subtitle_bottom > heading_lines.iter().copied().fold(0.0f32, f32::max));
-    assert!(favorites_y.expect("Favorites") >= subtitle_bottom + 2.);
+    assert!(favorites_y.is_none(), "Home has no Favorite apps title");
 }
 #[test]
 fn heading_text_size_bounds_keep_new_upper_limits_after_prefs_roundtrip() {
