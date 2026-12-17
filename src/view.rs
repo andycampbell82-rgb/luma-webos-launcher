@@ -1616,11 +1616,13 @@ pub(crate) fn section_title(out: &mut Scene, assets: &Assets, label: &str, y: f3
 
 /// Variant D: a quiet caption under the headline. Hidden (space kept) when the
 /// clip has no name; on focus a capsule with ‹ › appears.
+const HIDE_VIDEO_CAPTION: bool = true;
+
 fn video_caption(out: &mut Scene, state: &State, assets: &Assets, y: f32, max_w: f32) {
     let rect_h = 48.;
-    // Hidden on Home: the clip name and its arrows only show in ambient mode,
-    // where Left and Right still switch clips. Settings still chooses the video.
-    if state.preferences.background != "video" || !state.ambient_on() {
+    // Never shown, on Home or the screensaver; Settings chooses the video, and
+    // Left/Right on the screensaver still switch clips.
+    if state.preferences.background != "video" || HIDE_VIDEO_CAPTION {
         return;
     }
     let video = crate::video_catalog::all().get(state.preferences.video_index);
@@ -2087,11 +2089,18 @@ fn home(out: &mut Scene, state: &State, assets: &Assets, now: OffsetDateTime) {
         0.,
         |r| 2. + ((lowest - r.y) / 70.).floor().min(3.),
     );
-    // The favorites row rests at FAVORITES_TOP and only moves down for a taller headline.
+    // The favorites row sits as far from the bottom edge as the top bar is from the
+    // top (NAV_TOP), and only moves further down for a taller headline or widgets.
+    let names_below = if state.preferences.show_home_names {
+        18.4 + 17.6 * 1.4
+    } else {
+        0.
+    };
+    // `s` already includes HOME_DROP at rest, so take it back out here.
+    let anchored = 1080. - NAV_TOP - FACE_HEIGHT - names_below - FAVORITES_ROW - HOME_DROP;
     let home_content_offset = (caption_y + 48. + 36. + s - FAVORITES_TOP)
         .max(widgets_view::bottom() + 40. - FAVORITES_TOP)
-        .max(0.)
-        + HOME_APPS_DROP;
+        .max(anchored);
     if state.widget_edit.is_none() {
         let start = out.draw.len();
         widgets_view::home(out, state, assets);
@@ -2227,8 +2236,6 @@ fn home(out: &mut Scene, state: &State, assets: &Assets, now: OffsetDateTime) {
 
 /// Favorites section title top and its row (title 38 + 20 gap).
 pub(crate) const FAVORITES_TOP: f32 = 548.;
-/// Extra space above the Home app row, so it sits nearer the bottom of the screen.
-const HOME_APPS_DROP: f32 = 80.;
 pub(crate) const FAVORITES_ROW: f32 = FAVORITES_TOP + SECTION_TITLE_H + SECTION_TITLE_GAP;
 
 /// A tab of a second row of tabs (Apps filters, Library): only the focused tab
