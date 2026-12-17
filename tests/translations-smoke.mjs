@@ -130,8 +130,7 @@ try {
 
   const chinese = await scenario('zh-home', `${picker},down,enter,home,down`);
   assert.equal(chinese.preferences.language, 'zh');
-  for (const key of ['home', 'apps', 'settings', 'evening'])
-    contains(chinese, key, 'zh');
+  for (const key of ['home', 'apps', 'settings', 'evening']) contains(chinese, key, 'zh');
   assert.ok(chinese.ui_text.includes('Netflix'));
   assert.ok(chinese.ui_text.includes('10月21日星期三'));
   const chineseSettings = await scenario('zh-settings', 'settings,down,enter');
@@ -202,8 +201,7 @@ try {
   );
   const portuguese = await scenario('pt-home', `${picker},down,down,down,down,enter,home,down`);
   assert.equal(portuguese.preferences.language, 'pt');
-  for (const key of ['home', 'apps', 'settings', 'evening'])
-    contains(portuguese, key, 'pt');
+  for (const key of ['home', 'apps', 'settings', 'evening']) contains(portuguese, key, 'pt');
   assert.ok(portuguese.ui_text.includes('QUARTA-FEIRA, 21 DE OUTUBRO'));
   assert.ok(
     portuguese.ui_text.includes('Netflix'),
