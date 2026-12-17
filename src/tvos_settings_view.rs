@@ -54,12 +54,12 @@ fn panels(out: &mut Scene, requested: f32) {
     glass(out, Rect::new(RIGHT, TOP, WIDTH, h));
 }
 /// A list row moved by the page scroll, for lists that can outgrow the panel.
-fn scrolled_cell(state: &State, index: usize) -> Rect {
+pub(super) fn scrolled_cell(state: &State, index: usize) -> Rect {
     let r = list_cell(index);
     Rect::new(r.x, r.y - state.scroll, r.w, r.h)
 }
 /// Rows that scroll stay inside the right glass panel.
-fn clip_list(out: &mut Scene) {
+pub(super) fn clip_list(out: &mut Scene) {
     out.draw.push(Draw::Clip(Some(Rect::new(
         RIGHT + S16,
         TOP + S16,
@@ -359,7 +359,11 @@ pub(super) fn page_head(
         requested.clamp(PREVIEW_MIN, MAX_HEIGHT)
     } else if matches!(
         state.subpage,
-        Some(crate::state::Subpage::WeatherLocation | crate::state::Subpage::Greeting)
+        Some(
+            crate::state::Subpage::WeatherLocation
+                | crate::state::Subpage::Greeting
+                | crate::state::Subpage::InputIcons(_)
+        )
     ) {
         MAX_HEIGHT
     } else {

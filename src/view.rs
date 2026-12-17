@@ -324,6 +324,14 @@ impl Scene {
         self.draw.push(Draw::Image(path, rect, radius, contain));
     }
     fn icon(&mut self, assets: &Assets, name: &str, rect: Rect, color: Color) {
+        // Wide device wordmarks need more room than square hardware symbols.
+        let width = rect.w
+            * match name {
+                "input-sony" => 5. / 3.,
+                "input-dvd" | "input-blu-ray" => 4. / 3.,
+                _ => 1.,
+            };
+        let rect = Rect::new(rect.x + (rect.w - width) / 2., rect.y, width, rect.h);
         self.draw.push(Draw::TintedImage(
             assets.path(format!("ui-icons/{name}.lvec")),
             rect,
@@ -1197,7 +1205,13 @@ pub(crate) fn header_circle_targets(state: &State) -> Vec<(Target, String, Strin
         .filter(|input| state.preferences.input_visible(input))
     {
         let name = state.preferences.input_name(input);
-        let icon = format!("input-{}", input_icon(input, name));
+        let icon = format!(
+            "input-{}",
+            state
+                .preferences
+                .input_icon(&input.id)
+                .unwrap_or_else(|| input_icon(input, name))
+        );
         let title = state.preferences.input_title(input);
         let caption = if title == input.port {
             title.to_owned()
@@ -2030,7 +2044,7 @@ fn home(out: &mut Scene, state: &State, assets: &Assets, now: OffsetDateTime) {
                 false,
             );
         }
-    } else {
+    } else if state.preferences.greeting_style == crate::weather_phrases::GreetingStyle::Classic {
         let greeting = language.greeting(now.hour(), &state.preferences.greeting_name);
         out.text(
             &greeting,
@@ -2834,6 +2848,10 @@ fn legacy_settings_body(out: &mut Scene, state: &State, assets: &Assets) {
             }
             return;
         }
+        if let Subpage::InputIcons(id) = subpage {
+            input_icon_picker(out, state, assets, id);
+            return;
+        }
         let options: Vec<(&str, Option<&str>, bool)> = match subpage {
             Subpage::ClockFormat => vec![
                 (language.t("hour12"), None, !state.preferences.hour_24),
@@ -2880,6 +2898,11 @@ fn legacy_settings_body(out: &mut Scene, state: &State, assets: &Assets) {
                     None,
                     state.preferences.greeting_style == crate::weather_phrases::GreetingStyle::Rude,
                 ),
+                (
+                    "Off",
+                    None,
+                    state.preferences.greeting_style == crate::weather_phrases::GreetingStyle::Off,
+                ),
             ],
             Subpage::Temperature => vec![
                 (
@@ -2905,6 +2928,7 @@ fn legacy_settings_body(out: &mut Scene, state: &State, assets: &Assets) {
                 .into_iter()
                 .map(|option| (option.name(), None, option == language))
                 .collect(),
+            Subpage::InputIcons(_) => unreachable!(),
         };
         for (index, (title, description, selected)) in options.into_iter().enumerate() {
             let h = if description.is_some() { 90.7 } else { 72. };
@@ -3533,12 +3557,11 @@ fn background_settings(out: &mut Scene, state: &State, assets: &Assets) {
 
 fn greeting_settings(out: &mut Scene, state: &State, assets: &Assets) {
     let language = state.preferences.language;
-    let style_value =
-        if state.preferences.greeting_style == crate::weather_phrases::GreetingStyle::Rude {
-            "Rude"
-        } else {
-            "Classic"
-        };
+    let style_value = match state.preferences.greeting_style {
+        crate::weather_phrases::GreetingStyle::Classic => "Classic",
+        crate::weather_phrases::GreetingStyle::Rude => "Rude",
+        crate::weather_phrases::GreetingStyle::Off => "Off",
+    };
     row(
         out,
         state,
@@ -3549,7 +3572,7 @@ fn greeting_settings(out: &mut Scene, state: &State, assets: &Assets) {
             title: "Greeting style",
             icon: Some("type"),
             value: Some(style_value),
-            description: Some("Classic greeting or weather-aware Rude headlines"),
+            description: Some("Classic greeting, weather-aware Rude headlines, or Off"),
             selected: false,
             chevron: true,
         },
@@ -3775,6 +3798,70 @@ fn input_name_rows(out: &mut Scene, state: &State, assets: &Assets, id: &str, y:
             },
         );
     }
+    let icon_value = state
+        .preferences
+        .input_icon(id)
+        .and_then(|saved| {
+            crate::model::INPUT_ICONS
+                .iter()
+                .find(|(icon, _)| *icon == saved)
+        })
+        .map_or("inputIconAutomatic", |(_, key)| *key);
+    row(
+        out,
+        state,
+        assets,
+        Row {
+            target: Target::InputIcon,
+            rect: Rect::new(
+                640.,
+                y + 102.7 + if custom.is_some() { 84. } else { 0. },
+                1120.,
+                72.,
+            ),
+            title: language.t("inputIcon"),
+            icon: Some("tv"),
+            value: Some(language.t(icon_value)),
+            description: None,
+            selected: false,
+            chevron: true,
+        },
+    );
+}
+
+/// Automatic, then every bundled input icon, scrolled inside the right panel.
+fn input_icon_picker(out: &mut Scene, state: &State, assets: &Assets, id: &str) {
+    let language = state.preferences.language;
+    let current = state.preferences.input_icon(id);
+    let choices = std::iter::once(("inputIconAutomatic", current.is_none())).chain(
+        crate::model::INPUT_ICONS
+            .iter()
+            .map(|(icon, key)| (*key, current == Some(*icon))),
+    );
+    tvos_settings_view::clip_list(out);
+    for (index, (key, checked)) in choices.enumerate() {
+        tvos_settings_view::cell(
+            out,
+            state,
+            assets,
+            Target::Choice(index),
+            tvos_settings_view::scrolled_cell(state, index),
+            tvos_settings_view::CellContent {
+                name: language.t(key),
+                value: None,
+                desc: None,
+                chevron: false,
+                checked,
+                partial: false,
+            },
+        );
+    }
+    out.draw.push(Draw::Clip(Some(Rect::new(
+        0.,
+        0.,
+        1920.,
+        state.main_bottom(),
+    ))));
 }
 
 /// A custom name such as "PS5" can choose the icon; otherwise the TV's label.
@@ -3794,10 +3881,17 @@ fn device_icon(name: &str) -> &'static str {
         "apple-tv"
     } else if name.contains("usb") {
         "usb"
-    } else if ["xbox", "switch", "console"]
-        .iter()
-        .any(|part| name.contains(part))
-    {
+    } else if name.contains("switch2") {
+        "switch2"
+    } else if name.contains("switch") {
+        "switch"
+    } else if name.contains("shield") {
+        "shield"
+    } else if name.contains("xbox") {
+        "xbox"
+    } else if name.contains("steam") {
+        "steam"
+    } else if ["console"].iter().any(|part| name.contains(part)) {
         "console"
     } else if ["pc", "computer", "laptop"]
         .iter()

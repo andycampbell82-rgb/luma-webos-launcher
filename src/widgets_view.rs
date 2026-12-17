@@ -997,6 +997,11 @@ fn device_colors(icon: &str) -> (u32, u32) {
         "computer" => (0x4f3496, 0x2f205e),
         "console" => (0x2f7d4a, 0x1d4b2e),
         "streamer" => (0x8a3b2c, 0x52231a),
+        "shield" => (0x4d7a1c, 0x2d4a10),
+        "switch" | "switch2" => (0xb3262e, 0x6e171c),
+        "xbox" => (0x2c7a2c, 0x1a4a1a),
+        "steam" => (0x24476e, 0x162b44),
+        "sony" | "dvd" | "blu-ray" | "disk" => (0x2c4f8a, 0x1a3055),
         _ => (0x41464f, 0x2c3037),
     }
 }
@@ -1014,7 +1019,10 @@ fn input_tile(
         .input_names
         .get(&input.id)
         .map(String::as_str);
-    let icon = input_icon(input, custom);
+    let icon = state
+        .preferences
+        .input_icon(&input.id)
+        .unwrap_or_else(|| input_icon(input, custom));
     let (a, b) = device_colors(icon);
     out.draw
         .push(Draw::RoundedGradient(r, radius, c(a, 1.), c(b, 1.)));

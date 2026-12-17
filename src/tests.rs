@@ -3460,3 +3460,120 @@ fn unsupported_saved_media_source_is_ignored_without_losing_other_settings() {
     assert_eq!(prefs.stacks[0].collection, "recent");
     assert!(prefs.luma_player);
 }
+
+#[test]
+fn greeting_can_be_turned_off_and_stays_off_after_reload() {
+    let mut state = ready();
+    state.open(2);
+    state.focus = Target::Setting(6);
+    state.activate();
+    state.activate();
+    assert_eq!(state.subpage, Some(crate::state::Subpage::GreetingStyle));
+    // Classic, Rude, Off.
+    state.direction(Direction::Down, &controls(&state));
+    assert_eq!(state.focus, Target::Choice(2));
+    assert_eq!(state.activate(), vec![Effect::Save]);
+    assert_eq!(
+        state.preferences.greeting_style,
+        crate::weather_phrases::GreetingStyle::Off
+    );
+    let prefs = serde_json::to_string(&state.preferences).unwrap();
+    assert!(prefs.contains("\"greeting_style\":\"off\""));
+    let roundtrip: crate::model::Preferences = serde_json::from_str(&prefs).unwrap();
+    assert_eq!(
+        roundtrip.greeting_style,
+        crate::weather_phrases::GreetingStyle::Off
+    );
+    // Reopening the picker focuses Off.
+    state.activate();
+    assert_eq!(state.focus, Target::Choice(2));
+}
+
+#[test]
+fn off_greeting_draws_no_greeting_text_on_home() {
+    let mut state = ready();
+    let greeting = |state: &State| {
+        let language = state.preferences.language;
+        (0..24).any(|hour| {
+            let text = language.greeting(hour, "");
+            scene(state)
+                .draw
+                .iter()
+                .any(|draw| matches!(draw, crate::renderer::Draw::Text(t, ..) if *t == text))
+        })
+    };
+    state.preferences.greeting_style = crate::weather_phrases::GreetingStyle::Classic;
+    assert!(greeting(&state));
+    state.preferences.greeting_style = crate::weather_phrases::GreetingStyle::Off;
+    assert!(!greeting(&state));
+}
+
+#[test]
+fn remote_picks_and_resets_an_input_icon() {
+    let mut state = ready();
+    state.open(2);
+    state.focus = Target::Sidebar(crate::state::INPUTS_SECTION);
+    state.activate();
+    let id = "com.webos.app.hdmi2".to_string();
+    state.focus = Target::InputMode(id.clone());
+    state.activate();
+    state.direction(Direction::Down, &controls(&state));
+    assert_eq!(state.focus, Target::InputRename);
+    state.direction(Direction::Down, &controls(&state));
+    assert_eq!(state.focus, Target::InputIcon);
+    state.activate();
+    assert_eq!(
+        state.subpage,
+        Some(crate::state::Subpage::InputIcons(id.clone()))
+    );
+    // Automatic is first and selected by default.
+    assert_eq!(state.focus, Target::Choice(0));
+    let shield = crate::model::INPUT_ICONS
+        .iter()
+        .position(|(icon, _)| *icon == "shield")
+        .unwrap();
+    state.focus = Target::Choice(shield + 1);
+    assert_eq!(state.activate(), vec![Effect::Save]);
+    assert_eq!(state.preferences.input_icon(&id), Some("shield"));
+    assert_eq!(
+        state.subpage,
+        Some(crate::state::Subpage::Input(id.clone()))
+    );
+    assert_eq!(state.focus, Target::InputIcon);
+    let prefs = serde_json::to_string(&state.preferences).unwrap();
+    let roundtrip: Preferences = serde_json::from_str(&prefs).unwrap();
+    assert_eq!(roundtrip.input_icon(&id), Some("shield"));
+    // Reopening focuses the saved icon; Automatic clears it.
+    state.activate();
+    assert_eq!(state.focus, Target::Choice(shield + 1));
+    state.focus = Target::Choice(0);
+    assert_eq!(state.activate(), vec![Effect::Save]);
+    assert_eq!(state.preferences.input_icon(&id), None);
+}
+
+#[test]
+fn input_icons_reject_unknown_names_and_old_preferences_load_without_them() {
+    let old: Preferences = serde_json::from_str("{}").unwrap();
+    assert!(old.input_icons.is_empty());
+    let mut preferences: Preferences = serde_json::from_value(json!({
+        "input_icons": {
+            "com.webos.app.hdmi1": "switch",
+            "com.webos.app.hdmi2": "not-an-icon"
+        }
+    }))
+    .unwrap();
+    preferences.sanitize();
+    assert_eq!(
+        preferences.input_icon("com.webos.app.hdmi1"),
+        Some("switch")
+    );
+    assert!(!preferences.input_icons.contains_key("com.webos.app.hdmi2"));
+    assert!(!preferences.set_input_icon("com.webos.app.hdmi3", "nope"));
+    for (icon, key) in crate::model::INPUT_ICONS {
+        assert!(
+            std::path::Path::new(&format!("assets/ui-icons/input-{icon}.svg")).exists(),
+            "{icon}"
+        );
+        assert_ne!(crate::i18n::Language::En.t(key), key);
+    }
+}

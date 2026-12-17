@@ -26,6 +26,11 @@
   bundled at `assets/licenses/lucide.txt`. PlayStation/Apple TV input paths were supplied by the
   user; the brand marks belong to Sony/Apple. Spotify/Kodi symbol treatments use the original
   native artwork. Logos identify third-party apps; Luma is unaffiliated with their owners.
+- Input icons `input-shield`, `input-xbox`, `input-steam`, `input-switch`, `input-switch2`,
+  `input-sony`, `input-dvd`, `input-blu-ray` and `input-disk` are ported unchanged from
+  [ecklf/lg-luma](https://github.com/ecklf/lg-luma) (MIT; see its `assets.md`). Shield, Xbox and
+  Steam come from Simple Icons (CC0); Switch and Switch 2 are recoloured Wikimedia Commons logo
+  files. The marks belong to NVIDIA, Microsoft, Valve, Nintendo and Sony.
 - SDL-webOS 2.30.12 (`release-2.30.12-webos.5`, standard SDL ABI), zlib license.
   `tools/webos-runtime.mjs` records archive/library SHA-256. Notice at `assets/licenses/sdl2.txt`.
 

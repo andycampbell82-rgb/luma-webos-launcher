@@ -1111,5 +1111,131 @@
     "es": "Luma lo volverá a intentar sola.",
     "zh": "Luma 会自动重试。",
     "pt": "A Luma vai tentar de novo sozinha."
+  },
+  "inputIcon": {
+    "en": "Icon",
+    "de": "Symbol",
+    "es": "Icono",
+    "zh": "图标",
+    "pt": "Ícone"
+  },
+  "inputIconAutomatic": {
+    "en": "Automatic",
+    "de": "Automatisch",
+    "es": "Automático",
+    "zh": "自动",
+    "pt": "Automático"
+  },
+  "inputIconHdmi": {
+    "en": "HDMI",
+    "de": "HDMI",
+    "es": "HDMI",
+    "zh": "HDMI",
+    "pt": "HDMI"
+  },
+  "inputIconUsb": {
+    "en": "USB",
+    "de": "USB",
+    "es": "USB",
+    "zh": "USB",
+    "pt": "USB"
+  },
+  "inputIconAppleTv": {
+    "en": "Apple TV",
+    "de": "Apple TV",
+    "es": "Apple TV",
+    "zh": "Apple TV",
+    "pt": "Apple TV"
+  },
+  "inputIconComputer": {
+    "en": "Computer",
+    "de": "Computer",
+    "es": "Ordenador",
+    "zh": "电脑",
+    "pt": "Computador"
+  },
+  "inputIconConsole": {
+    "en": "Game console",
+    "de": "Spielkonsole",
+    "es": "Consola de videojuegos",
+    "zh": "游戏机",
+    "pt": "Console de jogos"
+  },
+  "inputIconPlaystation": {
+    "en": "PlayStation",
+    "de": "PlayStation",
+    "es": "PlayStation",
+    "zh": "PlayStation",
+    "pt": "PlayStation"
+  },
+  "inputIconShield": {
+    "en": "NVIDIA Shield",
+    "de": "NVIDIA Shield",
+    "es": "NVIDIA Shield",
+    "zh": "NVIDIA Shield",
+    "pt": "NVIDIA Shield"
+  },
+  "inputIconStreamer": {
+    "en": "Streaming device",
+    "de": "Streaming-Gerät",
+    "es": "Dispositivo de streaming",
+    "zh": "流媒体设备",
+    "pt": "Dispositivo de streaming"
+  },
+  "inputIconSwitch": {
+    "en": "Nintendo Switch",
+    "de": "Nintendo Switch",
+    "es": "Nintendo Switch",
+    "zh": "Nintendo Switch",
+    "pt": "Nintendo Switch"
+  },
+  "inputIconSwitch2": {
+    "en": "Nintendo Switch 2",
+    "de": "Nintendo Switch 2",
+    "es": "Nintendo Switch 2",
+    "zh": "Nintendo Switch 2",
+    "pt": "Nintendo Switch 2"
+  },
+  "inputIconSony": {
+    "en": "Sony",
+    "de": "Sony",
+    "es": "Sony",
+    "zh": "Sony",
+    "pt": "Sony"
+  },
+  "inputIconDvd": {
+    "en": "DVD",
+    "de": "DVD",
+    "es": "DVD",
+    "zh": "DVD",
+    "pt": "DVD"
+  },
+  "inputIconBluRay": {
+    "en": "Blu-ray",
+    "de": "Blu-ray",
+    "es": "Blu-ray",
+    "zh": "Blu-ray",
+    "pt": "Blu-ray"
+  },
+  "inputIconDisk": {
+    "en": "Disk",
+    "de": "Disc",
+    "es": "Disco",
+    "zh": "光盘",
+    "pt": "Disco"
+  },
+  "inputIconSteam": {
+    "en": "Steam",
+    "de": "Steam",
+    "es": "Steam",
+    "zh": "Steam",
+    "pt": "Steam"
+  },
+  "inputIconXbox": {
+    "en": "Xbox",
+    "de": "Xbox",
+    "es": "Xbox",
+    "zh": "Xbox",
+    "pt": "Xbox"
   }
 }

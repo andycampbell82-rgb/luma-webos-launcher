@@ -279,6 +279,8 @@ pub struct Preferences {
     pub input_modes: BTreeMap<String, InputMode>,
     /// Custom names by input app ID; the TV's port and label stay visible as detail.
     pub input_names: BTreeMap<String, String>,
+    /// Icons chosen by input app ID (Settings › Inputs › Icon). Missing = automatic.
+    pub input_icons: BTreeMap<String, String>,
     #[serde(deserialize_with = "crate::weather::deserialize_enabled")]
     pub show_weather: bool,
     #[serde(deserialize_with = "crate::weather::deserialize_location")]
@@ -338,6 +340,7 @@ impl Default for Preferences {
             weather_day_history: Vec::new(),
             input_modes: BTreeMap::new(),
             input_names: BTreeMap::new(),
+            input_icons: BTreeMap::new(),
             show_weather: true,
             weather_location: None,
             temperature_unit: Unit::Celsius,
@@ -416,6 +419,30 @@ impl Preferences {
         }
     }
 
+    /// The icon chosen for an input, if it is still a known one.
+    pub fn input_icon(&self, id: &str) -> Option<&'static str> {
+        self.input_icons.get(id).and_then(|saved| {
+            INPUT_ICONS
+                .iter()
+                .find(|(icon, _)| *icon == saved)
+                .map(|(icon, _)| *icon)
+        })
+    }
+
+    /// An empty icon restores automatic detection. Unknown icons are never saved.
+    pub fn set_input_icon(&mut self, id: &str, icon: &str) -> bool {
+        if !valid_app_id(id) {
+            return false;
+        }
+        if icon.is_empty() {
+            return self.input_icons.remove(id).is_some();
+        }
+        if !INPUT_ICONS.iter().any(|(known, _)| *known == icon) {
+            return false;
+        }
+        self.input_icons.insert(id.into(), icon.into()) != Some(icon.into())
+    }
+
     pub fn resolved_ui_resolution(&self) -> UiResolution {
         if self.ui_resolution == UiResolution::Auto {
             match self.auto_ui_cap {
@@ -482,8 +509,32 @@ impl Preferences {
             .filter(|(_, name)| !name.is_empty())
             .take(128)
             .collect();
+        self.input_icons.retain(|id, icon| {
+            valid_app_id(id) && INPUT_ICONS.iter().any(|(known, _)| *known == icon)
+        });
     }
 }
+
+/// Icons offered for an input, with their translation keys. Each has an
+/// `assets/ui-icons/input-<name>.svg`.
+pub const INPUT_ICONS: [(&str, &str); 16] = [
+    ("hdmi", "inputIconHdmi"),
+    ("usb", "inputIconUsb"),
+    ("apple-tv", "inputIconAppleTv"),
+    ("computer", "inputIconComputer"),
+    ("console", "inputIconConsole"),
+    ("playstation", "inputIconPlaystation"),
+    ("shield", "inputIconShield"),
+    ("steam", "inputIconSteam"),
+    ("streamer", "inputIconStreamer"),
+    ("switch", "inputIconSwitch"),
+    ("switch2", "inputIconSwitch2"),
+    ("sony", "inputIconSony"),
+    ("dvd", "inputIconDvd"),
+    ("blu-ray", "inputIconBluRay"),
+    ("disk", "inputIconDisk"),
+    ("xbox", "inputIconXbox"),
+];
 
 pub const INPUT_NAME_LIMIT: usize = 40;
 

@@ -158,6 +158,8 @@ pub enum Target {
     InputMode(String),
     InputRename,
     InputNameReset,
+    /// Opens the icon picker for the input in Subpage::Input.
+    InputIcon,
     Choice(usize),
     CloseDialog,
     Retry,
@@ -305,6 +307,8 @@ pub enum Subpage {
     ClockFormat,
     TimeFormat,
     Input(String),
+    /// Icon picker for one input: Automatic, then model::INPUT_ICONS.
+    InputIcons(String),
     WeatherLocation,
     Temperature,
     Language,
@@ -1883,7 +1887,8 @@ impl State {
                                 | SettingsLevel::StackShape(_)
                         )
                         || self.section == STACKS_SECTION
-                        || self.section == SMARTHOME_SECTION)
+                        || self.section == SMARTHOME_SECTION
+                        || matches!(self.subpage, Some(Subpage::InputIcons(_))))
                 {
                     208.
                 } else if self.page == Page::Apps {
@@ -1911,7 +1916,8 @@ impl State {
                                 | SettingsLevel::StackShape(_)
                         )
                         || self.section == STACKS_SECTION
-                        || self.section == SMARTHOME_SECTION)
+                        || self.section == SMARTHOME_SECTION
+                        || matches!(self.subpage, Some(Subpage::InputIcons(_))))
                 {
                     936.
                 } else {
@@ -2112,6 +2118,10 @@ impl State {
             Some(Subpage::TimeFormat) => {
                 self.subpage = Some(Subpage::Clock);
                 Target::ClockTimeFormat
+            }
+            Some(Subpage::InputIcons(id)) => {
+                self.subpage = Some(Subpage::Input(id));
+                Target::InputIcon
             }
             Some(Subpage::Input(id)) => Target::InputMode(id),
             Some(Subpage::WeatherLocation) => Target::WeatherLocation,
@@ -2584,13 +2594,9 @@ impl State {
             }
             if let Target::Choice(index) = self.focus {
                 let count = match self.subpage {
-                    Some(
-                        Subpage::ClockFormat
-                        | Subpage::TimeFormat
-                        | Subpage::Temperature
-                        | Subpage::GreetingStyle,
-                    ) => 2,
+                    Some(Subpage::ClockFormat | Subpage::TimeFormat | Subpage::Temperature) => 2,
                     Some(Subpage::Language) => Language::ALL.len(),
+                    Some(Subpage::InputIcons(_)) => crate::model::INPUT_ICONS.len() + 1,
                     _ => 3,
                 };
                 match direction {
@@ -2614,23 +2620,33 @@ impl State {
                 }
                 return vec![];
             }
-            if matches!(self.focus, Target::InputRename | Target::InputNameReset) {
+            if matches!(
+                self.focus,
+                Target::InputRename | Target::InputNameReset | Target::InputIcon
+            ) {
+                let mut rows = vec![Target::InputRename];
+                if controls.iter().any(|c| c.target == Target::InputNameReset) {
+                    rows.push(Target::InputNameReset);
+                }
+                rows.push(Target::InputIcon);
+                let index = rows
+                    .iter()
+                    .position(|target| *target == self.focus)
+                    .unwrap_or(0);
                 match direction {
                     Direction::Left => self.close_subpage(),
                     Direction::Up => self.focus(
-                        if self.focus == Target::InputNameReset {
-                            Target::InputRename
-                        } else {
+                        if index == 0 {
                             Target::Choice(2)
+                        } else {
+                            rows[index - 1].clone()
                         },
                         controls,
                     ),
-                    Direction::Down
-                        if self.focus == Target::InputRename
-                            && controls.iter().any(|c| c.target == Target::InputNameReset) =>
-                    {
-                        self.focus(Target::InputNameReset, controls)
+                    Direction::Down if index + 1 < rows.len() => {
+                        self.focus(rows[index + 1].clone(), controls)
                     }
+                    Direction::Right if self.focus == Target::InputIcon => return self.activate(),
                     _ => {}
                 }
                 return vec![];
@@ -4404,9 +4420,11 @@ impl State {
             Target::WeatherQuery => self.open_keyboard(TextField::Location),
             Target::GreetingStyle => {
                 self.subpage = Some(Subpage::GreetingStyle);
-                self.focus = Target::Choice(usize::from(
-                    self.preferences.greeting_style == GreetingStyle::Rude,
-                ));
+                self.focus = Target::Choice(match self.preferences.greeting_style {
+                    GreetingStyle::Classic => 0,
+                    GreetingStyle::Rude => 1,
+                    GreetingStyle::Off => 2,
+                });
                 self.scroll = 0.;
                 if !self.preferences.reduced_motion {
                     self.panel_started = Some(Instant::now());
@@ -4445,6 +4463,25 @@ impl State {
                 }
             }
             Target::InputRename => self.open_keyboard(TextField::InputName),
+            Target::InputIcon => {
+                if let Some(Subpage::Input(id)) = self.subpage.clone() {
+                    let selected = self
+                        .preferences
+                        .input_icon(&id)
+                        .and_then(|saved| {
+                            crate::model::INPUT_ICONS
+                                .iter()
+                                .position(|(icon, _)| *icon == saved)
+                        })
+                        .map_or(0, |index| index + 1);
+                    self.subpage = Some(Subpage::InputIcons(id));
+                    self.focus = Target::Choice(selected);
+                    self.scroll = 0.;
+                    if !self.preferences.reduced_motion {
+                        self.panel_started = Some(Instant::now());
+                    }
+                }
+            }
             Target::InputNameReset => {
                 if let Some(Subpage::Input(id)) = &self.subpage
                     && self.preferences.input_names.remove(id).is_some()
@@ -4688,14 +4725,26 @@ impl State {
             Target::Choice(index) => {
                 match self.subpage.clone() {
                     Some(Subpage::GreetingStyle) => {
-                        self.preferences.greeting_style = if index == 1 {
-                            GreetingStyle::Rude
-                        } else {
-                            GreetingStyle::Classic
+                        self.preferences.greeting_style = match index {
+                            1 => GreetingStyle::Rude,
+                            2 => GreetingStyle::Off,
+                            _ => GreetingStyle::Classic,
                         }
                     }
                     Some(Subpage::ClockFormat) => self.preferences.hour_24 = index == 1,
                     Some(Subpage::TimeFormat) => self.preferences.show_seconds = index == 1,
+                    Some(Subpage::InputIcons(id)) => {
+                        let icon = if index == 0 {
+                            ""
+                        } else if let Some((icon, _)) = crate::model::INPUT_ICONS.get(index - 1) {
+                            *icon
+                        } else {
+                            return vec![];
+                        };
+                        let changed = self.preferences.set_input_icon(&id, icon);
+                        self.close_subpage();
+                        return if changed { vec![Effect::Save] } else { vec![] };
+                    }
                     Some(Subpage::Input(id)) => {
                         self.preferences.input_modes.insert(
                             id,
