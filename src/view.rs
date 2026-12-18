@@ -485,6 +485,12 @@ impl Scene {
         }
     }
 
+    /// Fades only the draws in `from..to`, e.g. a card surface under its logo.
+    fn fade_range(&mut self, from: usize, to: usize, alpha: f32) {
+        let tail = self.draw.split_off(to);
+        self.fade(from, alpha, 1.);
+        self.draw.extend(tail);
+    }
     fn fade(&mut self, from: usize, alpha: f32, brightness: f32) {
         for draw in &mut self.draw[from..] {
             let apply = |color: &mut Color| {
@@ -1096,8 +1102,8 @@ fn header(
         false,
     );
     let nav = layout.surface;
-    out.shadow(nav, NAV_HEIGHT / 2., 18., 4., 0.06);
-    out.glass(nav, NAV_HEIGHT / 2.);
+    out.shadow(nav, NAV_HEIGHT / 2., 18., 4., 0.06 * TOP_BAR_ALPHA);
+    out.glass_faded(nav, NAV_HEIGHT / 2., TOP_BAR_ALPHA);
     let pill = Rect::new(pill_x, NAV_TOP + NAV_PAD, pill_width, NAV_PILL);
     let nav_accent = state.preferences.accent.use_nav;
     let (first, second) = state.accent_colors();
@@ -1245,9 +1251,9 @@ fn header_circles(out: &mut Scene, state: &State, assets: &Assets) {
             radius,
             8. + 16. * focus,
             2. + 8. * focus,
-            0.06 + 0.24 * focus,
+            (0.06 + 0.24 * focus) * (TOP_BAR_ALPHA + (1. - TOP_BAR_ALPHA) * focus),
         );
-        out.glass_faded(lift, radius, 1. - focus);
+        out.glass_faded(lift, radius, (1. - focus) * TOP_BAR_ALPHA);
         if focus > 0. {
             let start = out.draw.len();
             accent_fill(out, lift, radius, state);
@@ -1393,6 +1399,7 @@ fn tile(
         ));
     }
     out.border(rect, TILE_RADIUS, 1., c(0xffffff, 0.063));
+    let plate_end = out.draw.len();
     out.focus_ring(rect, TILE_RADIUS, level, state);
     let surface_end = out.draw.len();
     if let Some(brand) = logo {
@@ -1458,6 +1465,10 @@ fn tile(
     // App tiles show focus by zoom, sheen and lift; no outline.
     if state.pressed.as_ref() == Some(&Target::App(app.id.clone())) {
         out.fade(start, 1., 0.85);
+    }
+    // On Home, tile backgrounds let the wallpaper through; logos stay solid.
+    if state.page == Page::Home {
+        out.fade_range(start, plate_end, HOME_TILE_ALPHA);
     }
     if names {
         out.text(
@@ -1969,6 +1980,12 @@ pub(crate) const HOME_DROP: f32 = 40.;
 const GLASS: u32 = 0x181a1e;
 const GLASS_FROSTED: f32 = 0.34;
 const GLASS_PLAIN: f32 = 0.66;
+/// The top navigation and header circles have no plate: just labels and icons
+/// over the wallpaper. A focused circle still fills with the accent.
+const TOP_BAR_ALPHA: f32 = 0.;
+/// Home app tiles have no card behind their logos, focused or not; focus still
+/// shows by zoom, sheen and the accent ring.
+const HOME_TILE_ALPHA: f32 = 0.;
 /// Headline block: top and wrap width (stops 44 px before the weather card).
 const PHRASE_TOP: f32 = 268.;
 const PHRASE_W: f32 = 1140.;

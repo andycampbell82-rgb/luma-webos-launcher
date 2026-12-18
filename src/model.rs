@@ -48,6 +48,7 @@ impl App {
         let identity = format!("{id} {title}").to_lowercase();
         let generic = [
             ("kodi", "kodi", "Streaming"),
+            ("tivibro", "iptv", "Streaming"),
             ("moonlight", "moonlight", "Gaming"),
             ("limelight", "moonlight", "Gaming"),
             ("game", "gaming", "Gaming"),
@@ -556,6 +557,7 @@ pub fn demo_inventory() -> Inventory {
     let mut inventory = Inventory {
         apps: [
             ("com.webos.app.livetv", "Live TV"),
+            ("com.tivibro.app", "Tivibro"),
             ("netflix", "Netflix"),
             ("youtube.leanback.v4", "YouTube"),
             ("com.apple.appletv", "Apple TV"),

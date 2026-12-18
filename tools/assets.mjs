@@ -172,6 +172,7 @@ await fs.writeFile(
 const surfaces = {
   generic: ['#4e5c6b', '#243c4e'],
   'live-tv': ['#192a43', '#0d1628'],
+  iptv: ['#1d2a3a', '#0e1622'],
   netflix: ['#141414', '#141414'],
   youtube: ['#0f0f0f', '#0f0f0f'],
   'apple-tv': ['#252525', '#080808'],

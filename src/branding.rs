@@ -29,6 +29,7 @@ impl Brand {
             | "channel-4" | "wavve" => (0.70, 64.),
             "now-tv" => (0.70, 52.),
             "live-tv" | "browser" => (0.62, 68.),
+            "iptv" => (0.6, 84.),
             _ => (0.70, 56.),
         }
     }
@@ -53,6 +54,8 @@ const fn music(key: &'static str, title: &'static str, ids: &'static [&'static s
 
 pub const BRANDS: &[Brand] = &[
     video("live-tv", "Live TV", &["com.webos.app.livetv"]),
+    // Generic IPTV artwork; Tivibro also gets it by name (model::App::new).
+    video("iptv", "IPTV", &["iptv"]),
     Brand {
         key: "browser",
         title: "Web Browser",

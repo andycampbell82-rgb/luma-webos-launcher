@@ -1,0 +1,13 @@
+<!-- Original Luma IPTV artwork, MIT: a plain TV outline with "IPTV" drawn in strokes. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="124" viewBox="0 0 200 124">
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Screen and stand -->
+    <rect x="8" y="6" width="184" height="92" rx="16" stroke-width="8"/>
+    <path d="M100 98 V110 M74 116 H126" stroke-width="8"/>
+    <!-- I P T V -->
+    <path d="M46 32 V72" stroke-width="9"/>
+    <path d="M64 72 V32 H78 A11 11 0 0 1 78 54 H64" stroke-width="9"/>
+    <path d="M94 32 H124 M109 32 V72" stroke-width="9"/>
+    <path d="M136 32 L147 72 L158 32" stroke-width="9"/>
+  </g>
+</svg>
